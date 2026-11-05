@@ -1,0 +1,20 @@
+{
+  "name": "starozytny-sumer-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --host 127.0.0.1",
+    "build": "nuxt build",
+    "start": "node .output/server/index.mjs",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "nuxt": "4.6.4",
+    "vue": "3.5.45",
+    "vue-router": "5.4.0",
+    "sanitize-html": "2.18.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
