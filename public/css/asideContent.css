@@ -46,7 +46,10 @@
 }
 
 @media (max-width: 770px) {
-    #MENU span,
+    #MENU span {
+        display: block;
+    }
+
     #MENU em,
     .co_nowego {
         display: none;

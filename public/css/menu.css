@@ -65,7 +65,7 @@ ul.podmenu {
     z-index: 1;
 }
 
-li:hover .podmenu {
+li:hover > .podmenu {
     display: block;
     position: absolute;
     left: 100%;
@@ -125,6 +125,20 @@ ul.blok {
 }
 /*============ fourth level end ===========*/
 
+/* Anchor each desktop submenu to its own parent, regardless of row height. */
+@media (min-width: 771px) {
+    #MENU .nav li {
+        position: relative;
+    }
+
+    #MENU .nav li > .podmenu {
+        position: absolute;
+        top: 0;
+        left: 100%;
+        margin: 0;
+    }
+}
+
 @media (min-width: 480px) and (max-width: 770px) {
 
     #MENU {
@@ -151,7 +165,7 @@ ul.blok {
     }
     
     
-    li:hover .podmenu {
+    li:hover > .podmenu {
         display: none;
     }
     
@@ -403,4 +417,110 @@ ul.blok {
 
 .co_nowego img {
     width: 100%;
+}
+
+/* Touch controls are separate from navigation links. */
+#MENU .menu-toggle {
+    display: none;
+}
+
+@media (max-width: 770px) {
+    #MENU.menu-open {
+        left: 4%;
+    }
+
+    #MENU .nav li {
+        position: relative;
+    }
+
+    #MENU .nav li > a {
+        box-sizing: content-box;
+        width: 70vw;
+        padding: 4% 5%;
+    }
+
+    #MENU .nav .menuArrow {
+        display: none;
+    }
+
+    #MENU .nav .menu-toggle {
+        display: block;
+        position: absolute;
+        top: 2.8vw;
+        right: -5%;
+        width: var(--smallerMenuArrowSize);
+        height: var(--smallerMenuArrowSize);
+        padding: 0;
+        box-sizing: border-box;
+        border: 0;
+        border-radius: 3px;
+        background: #663d1c;
+        color: #ffffcc;
+        font: inherit;
+        line-height: var(--smallerMenuArrowSize);
+        cursor: pointer;
+        transform: translateY(-5px) rotate(90deg);
+        transition: transform .2s ease;
+    }
+
+    #MENU .menu-toggle[aria-expanded="true"] {
+        transform: translateY(-5px) rotate(-90deg);
+    }
+
+    #MENU .menu-toggle:focus-visible {
+        outline: 2px solid var(--accentColor);
+        outline-offset: -2px;
+    }
+
+    #MENU .nav li > ul.podmenu {
+        display: none;
+        position: static;
+        width: 100%;
+        margin: 0;
+        transform: none;
+    }
+
+    #MENU .nav li.submenu-expanded > ul.podmenu {
+        display: block;
+    }
+
+    #MENU .nav > li > .podmenu > li > a {
+        background-color: var(--secondLevelMobileMenuColor);
+    }
+
+    #MENU .nav .podmenu .podmenu > li > a {
+        background-color: var(--thirdLevelMobileMenuColor);
+    }
+
+    #MENU .nav .podmenu .podmenu .podmenu > li > a {
+        background-color: var(--fourthLevelMobileMenuColor);
+    }
+}
+
+@media (max-width: 770px) {
+    #MENU .nav li.submenu-expanded > a {
+        background: black;
+        color: white;
+    }
+
+    #MENU .podmenu .menu-toggle {
+        background: #8c4a14;
+    }
+}
+
+@media (min-width: 480px) and (max-width: 770px) {
+    #MENU .nav li > a {
+        padding-left: 7%;
+    }
+
+    #MENU .nav .menu-toggle {
+        width: var(--menuArrowSize);
+        height: var(--menuArrowSize);
+        line-height: var(--menuArrowSize);
+        background: #643c19;
+    }
+
+    #MENU .nav .podmenu .menu-toggle {
+        background: #8c4a14;
+    }
 }

@@ -9,11 +9,10 @@ useHead(() => ({ link: [{ rel: 'canonical', href: `https://starozytnysumer.pl${a
 </script>
 <template>
  <div id="calosc" v-if="article">
-  <div id="NAGLOWEK"><button class="hamburger" aria-label="Menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen"></button><span>Starożytny Sumer</span><span>Strona o cywilizacji Sumerów</span><span>ok. 3750-2004 p.n.e.</span></div>
+  <div id="NAGLOWEK"><button class="hamburger" :class="{ hamburgerClicked: menuOpen }" aria-label="Menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen"></button><span>Starożytny Sumer</span><span>Strona o cywilizacji Sumerów</span><span>ok. 3750-2004 p.n.e.</span></div>
   <div id="lokalizacja" v-html="article.breadcrumbsHtml"></div>
   <div id="TRESC" v-html="article.bodyHtml"></div>
   <div id="MENU" :class="{ 'menu-open': menuOpen }"><LegacyMenu :items="data.menu" /></div>
   <div id="STOPKA"><br><p class="linki_dol_strony"><a href="/inne_podstrony/kontakt.html">kontakt</a><br><a href="/inne_podstrony/statystyka.html">statystyka wejść</a></p></div>
  </div>
 </template>
-<style>@media(max-width:768px){#MENU.menu-open{left:4%}#MENU ul.podmenu{position:static;margin:0;width:auto}#MENU li:focus-within>ul{display:block}}</style>
