@@ -82,7 +82,8 @@ body {
     
 }
 
-.podkreslenie
+.podkreslenie,
+#TRESC hr
 
 /*stosowany do znacznika hr - decyduje o grubości lini podkreślenia pod zacznikami h1 i h2*/
     {
@@ -263,6 +264,15 @@ h1 {
     margin: 0;
     letter-spacing: 1px;
     width: 100%;
+}
+
+/* Match the legacy hr, without adding another line to imported headings. */
+#TRESC h1:not(:has(+ hr))::after {
+    content: "";
+    display: block;
+    height: 0;
+    margin: .5rem 0;
+    border: 1px solid lightgray;
 }
 
 h2 {

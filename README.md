@@ -23,8 +23,22 @@ W tym katalogu wykonaj `./run-local.sh`. Dołączona, ignorowana przez Git kopia
 
 ## Treści z edytora
 
-API pobiera `bodyHtml` oraz komponenty `breadcrumbs { label href }`. Nawigacja powstaje w Vue z danych; stary HTML jest fallbackiem dla jeszcze nieopublikowanej migracji. Token pozostaje po stronie serwera. HTML z edytora nadal podlega sanitacji. Dopuszczony jest wyłącznie styl szerokości ilustracji; skrypty i obsługa zdarzeń są usuwane.
+API pobiera `bodyHtml` oraz komponenty `breadcrumbs { label href }`. Nawigacja powstaje wyłącznie z listy `breadcrumbs` w Vue. Token pozostaje po stronie serwera. HTML z edytora nadal podlega sanitacji. Dopuszczony jest wyłącznie styl szerokości ilustracji; skrypty i obsługa zdarzeń są usuwane.
 
 `NUXT_STRAPI_MEDIA_URL` to publiczny adres CMS dla względnych `/uploads/` (lokalnie http://localhost:1337, na produkcji np. https://cms.starozytnysumer.pl). Zmiana nie dotyczy dawnych `/grafika/`. Ilustracje formatujemy istniejącymi klasami z `public/css/pictures.css`.
 
 Strona główna `/` i alias `/index.html` używają wspólnego `ArticlePage.vue`, podobnie jak inne artykuły. Canonical strony głównej wskazuje `/`.
+
+## Stopka artykułu
+
+`ArticleFooter.vue` renderuje pola `dates { firstPublished contentUpdated }`, `sources` i `illustrationSources`, używając dotychczasowych klas `article-footer`, `article-dates`, `article-sources`, `article-illustrations`. Daty mają format DD.MM.RRRR i znacznik `time datetime`. HTML źródeł jest oczyszczany na serwerze. Nagłówki sekcji powstają w Vue; nie wpisuj ich w polach CMS. Puste sekcje są ukryte. Publikacje sprzed migracji nadal renderują starą stopkę wewnątrz treści; migracja szkicu usuwa ją przed ponowną publikacją, co zapobiega duplikacji.
+
+Opisy dat są edytowalne w sekcji Daty: `firstPublishedLabel` (Opis daty pierwszej publikacji) i `contentUpdatedLabel` (Opis daty aktualizacji). Domyślnie mają dotychczasowe brzmienie. Wpisuj je bez końcowego dwukropka — Nuxt dodaje go automatycznie. Pusty opis oznacza wyświetlenie samej daty. Zmiana opisu wymaga publikacji artykułu, bez przebudowy frontendu.
+
+Nagłówki `h1` otrzymują automatyczne podkreślenie CSS zgodne ze starym `hr.podkreslenie`. Jeśli bezpośrednio po `h1` jest już `hr`, nie powstaje dodatkowa linia. Linie poziome wstawiane z CKEditora bez klasy również mają obramowanie `1px solid lightgray`. HTML zapisany w CMS nie jest zmieniany.
+
+## Znak wodny
+
+`ArticleWatermark.vue` renderuje obraz jako `img.malyDingir` z alt z komponentu Strapi `watermark { alt image { url alternativeText } }`. API oczyszcza HTML, rozdziela treść po wstępie i normalizuje adres mediów. `ArticlePage.vue` wstawia znak pomiędzy te części. Bez komponentu wyświetla dotychczasowy HTML, zapewniając zgodność ze starymi publikacjami. Wygląd pozostaje w `public/css/watermarks.css`.
+
+`footerWatermark` to niezależny końcowy znak wodny. `ArticleWatermark.vue` w wariancie `footer` używa starej klasy `dingir`. Treść jest dzielona za ostatnim blokiem `gora_strony`, aby znak pozostał przed datami również w starszych artykułach z bibliografią w treści. Bez takiego bloku znak trafia przed `ArticleFooter.vue`.

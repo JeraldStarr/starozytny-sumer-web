@@ -1,4 +1,5 @@
 import sanitizeHtml from 'sanitize-html'
+import { splitArticleAtIntro, splitArticleAtBackToTop } from '../utils/article-watermark'
 export default defineEventHandler(async (event) => {
   const path = getQuery(event).path
   if (typeof path !== 'string' || !path.startsWith('/') || path.length > 500) throw createError({ statusCode: 400 })
@@ -8,7 +9,7 @@ export default defineEventHandler(async (event) => {
     result = await $fetch(`${config.strapiUrl}/graphql`, {
       method: 'POST', timeout: 10000,
       headers: config.strapiToken ? { Authorization: `Bearer ${config.strapiToken}` } : {},
-      body: { query: `query Article($path: String!) { articles(filters: { path: { eq: $path } }, status: PUBLISHED) { title path description bodyHtml breadcrumbsHtml breadcrumbs { label href } } }`, variables: { path } }
+      body: { query: `query Article($path: String!) { articles(filters: { path: { eq: $path } }, status: PUBLISHED) { title path description bodyHtml breadcrumbs { label href } dates { firstPublishedLabel firstPublished contentUpdatedLabel contentUpdated } sources illustrationSources watermark { alt image { url alternativeText } } footerWatermark { alt image { url alternativeText } } } }`, variables: { path } }
     })
   } catch { throw createError({ statusCode: 503, statusMessage: 'CMS unavailable' }) }
   if (result.errors) { console.error('Strapi GraphQL request failed'); throw createError({ statusCode: 502, statusMessage: 'CMS query failed' }) }
@@ -32,5 +33,16 @@ export default defineEventHandler(async (event) => {
     label: String(item.label || ''),
     href: typeof item.href === 'string' && /^\/(?!\/)/.test(item.href) ? item.href : null
   }))
-  return { ...article, breadcrumbs, bodyHtml: clean(article.bodyHtml || ''), breadcrumbsHtml: clean(article.breadcrumbsHtml || '') }
+  const normalizeWatermark = (value: any) => {
+    const image = value?.image
+    const rawUrl = image?.url
+    const safeImageUrl = typeof rawUrl === 'string' && (/^\/(?!\/)/.test(rawUrl) || /^https?:\/\//i.test(rawUrl)) ? mediaUrl(rawUrl) : null
+    return safeImageUrl ? { src: safeImageUrl, alt: value.alt ?? image.alternativeText ?? '' } : null
+  }
+  const watermark = normalizeWatermark(article.watermark)
+  const footerWatermark = normalizeWatermark(article.footerWatermark)
+  const bodyHtml = clean(article.bodyHtml || '')
+  const footerWatermarkBody = footerWatermark ? splitArticleAtBackToTop(bodyHtml) : null
+  const watermarkBody = watermark ? splitArticleAtIntro(footerWatermarkBody?.before ?? bodyHtml) : null
+  return { ...article, watermark, watermarkBody, footerWatermark, footerWatermarkBody, breadcrumbs, bodyHtml, sources: clean(article.sources || ''), illustrationSources: clean(article.illustrationSources || '') }
 })
