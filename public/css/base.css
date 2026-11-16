@@ -267,7 +267,8 @@ h1 {
 }
 
 /* Match the legacy hr, without adding another line to imported headings. */
-#TRESC h1:not(:has(+ hr))::after {
+#TRESC h1:not(:has(+ hr))::after,
+#TRESC h2:not(:has(+ hr))::after {
     content: "";
     display: block;
     height: 0;

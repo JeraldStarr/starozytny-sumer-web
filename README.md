@@ -35,7 +35,7 @@ Strona główna `/` i alias `/index.html` używają wspólnego `ArticlePage.vue`
 
 Opisy dat są edytowalne w sekcji Daty: `firstPublishedLabel` (Opis daty pierwszej publikacji) i `contentUpdatedLabel` (Opis daty aktualizacji). Domyślnie mają dotychczasowe brzmienie. Wpisuj je bez końcowego dwukropka — Nuxt dodaje go automatycznie. Pusty opis oznacza wyświetlenie samej daty. Zmiana opisu wymaga publikacji artykułu, bez przebudowy frontendu.
 
-Nagłówki `h1` otrzymują automatyczne podkreślenie CSS zgodne ze starym `hr.podkreslenie`. Jeśli bezpośrednio po `h1` jest już `hr`, nie powstaje dodatkowa linia. Linie poziome wstawiane z CKEditora bez klasy również mają obramowanie `1px solid lightgray`. HTML zapisany w CMS nie jest zmieniany.
+Nagłówki `h1` i `h2` otrzymują automatyczne podkreślenie CSS zgodne ze starym `hr.podkreslenie`. Jeśli bezpośrednio po nagłówku jest już `hr`, nie powstaje dodatkowa linia. Linie poziome wstawiane z CKEditora bez klasy również mają obramowanie `1px solid lightgray`. HTML zapisany w CMS nie jest zmieniany.
 
 ## Znak wodny
 
