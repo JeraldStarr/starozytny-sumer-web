@@ -7,8 +7,12 @@ export function splitArticleAtIntro(html: string) {
 }
 
 export function splitArticleAtBackToTop(html: string) {
-  const links = [...html.matchAll(/<(div|p)\b[^>]*\bclass=["'][^"']*\bgora_strony\b[^"']*["'][^>]*>[\s\S]*?<\/\1>/gi)]
-  const marker = links.at(-1)
-  const offset = marker ? marker.index! + marker[0].length : html.length
-  return { before: html.slice(0, offset), after: html.slice(offset) }
+  const legacyLink = /<(div|p)\b[^>]*\bclass=["'](?:[^"']*\s)?gora_strony(?:\s[^"']*)?["'][^>]*>[\s\S]*?<\/\1>/gi
+  const marker = Array.from(html.matchAll(legacyLink)).at(-1)
+  if (!marker) return { before: html, after: '' }
+
+  return {
+    before: html.slice(0, marker.index).replace(legacyLink, ''),
+    after: html.slice(marker.index! + marker[0].length)
+  }
 }

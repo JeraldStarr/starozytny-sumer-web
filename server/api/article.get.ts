@@ -9,10 +9,10 @@ export default defineEventHandler(async (event) => {
     result = await $fetch(`${config.strapiUrl}/graphql`, {
       method: 'POST', timeout: 10000,
       headers: config.strapiToken ? { Authorization: `Bearer ${config.strapiToken}` } : {},
-      body: { query: `query Article($path: String!) { articles(filters: { path: { eq: $path } }, status: PUBLISHED) { title path description bodyHtml breadcrumbs { label href } dates { firstPublishedLabel firstPublished contentUpdatedLabel contentUpdated } sources illustrationSources watermark { alt image { url alternativeText } } footerWatermark { alt image { url alternativeText } } } }`, variables: { path } }
+      body: { query: `query Article($path: String!) { siteLabels { backToTopLabel headerTitle headerSubtitle headerPeriod sitemapLabel breadcrumbsLabel breadcrumbsAriaLabel contactLabel sourcesHeading illustrationsHeading } articles(filters: { path: { eq: $path } }, status: PUBLISHED) { title path description bodyHtml breadcrumbs { label href } dates { firstPublishedLabel firstPublished contentUpdatedLabel contentUpdated } sources illustrationSources watermark { alt image { url alternativeText } } footerWatermark { alt image { url alternativeText } } } }`, variables: { path } }
     })
   } catch { throw createError({ statusCode: 503, statusMessage: 'CMS unavailable' }) }
-  if (result.errors) { console.error('Strapi GraphQL request failed'); throw createError({ statusCode: 502, statusMessage: 'CMS query failed' }) }
+  if (result.errors?.some((error: { path?: string[] }) => error.path?.[0] !== 'siteLabels')) { console.error('Strapi GraphQL request failed'); throw createError({ statusCode: 502, statusMessage: 'CMS query failed' }) }
   const article = result.data?.articles?.[0]
   if (!article) throw createError({ statusCode: 404, statusMessage: 'Article not found' })
   const mediaUrl = (value: string) => value?.startsWith('/uploads/') ? `${config.strapiMediaUrl.replace(/\/$/, '')}${value}` : value
@@ -42,7 +42,8 @@ export default defineEventHandler(async (event) => {
   const watermark = normalizeWatermark(article.watermark)
   const footerWatermark = normalizeWatermark(article.footerWatermark)
   const bodyHtml = clean(article.bodyHtml || '')
-  const footerWatermarkBody = footerWatermark ? splitArticleAtBackToTop(bodyHtml) : null
-  const watermarkBody = watermark ? splitArticleAtIntro(footerWatermarkBody?.before ?? bodyHtml) : null
-  return { ...article, watermark, watermarkBody, footerWatermark, footerWatermarkBody, breadcrumbs, bodyHtml, sources: clean(article.sources || ''), illustrationSources: clean(article.illustrationSources || '') }
+  const siteLabels = result.data?.siteLabels ?? {}
+  const articleBody = splitArticleAtBackToTop(bodyHtml)
+  const watermarkBody = watermark ? splitArticleAtIntro(articleBody.before) : null
+  return { ...article, watermark, watermarkBody, footerWatermark, articleBody, breadcrumbs, bodyHtml, siteLabels, sources: clean(article.sources || ''), illustrationSources: clean(article.illustrationSources || '') }
 })

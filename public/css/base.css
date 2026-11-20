@@ -90,14 +90,9 @@ body {
     border: 1px solid lightgray;
 }
 
-.gora_strony
-
-/*klasa stosowana do linku na końcu artykułu, który  ładuje stronę od nowa i wyświetla początek artykułu*/
-    {
+.gora_strony {
     clear: both;
-    width: 90px;
-    margin-left: auto;
-    margin-right: auto;
+    text-align: center;
 }
 
 .wyszukiwarka {
