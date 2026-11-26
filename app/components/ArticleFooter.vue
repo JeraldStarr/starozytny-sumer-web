@@ -23,7 +23,7 @@ const visible = computed(() => props.dates?.firstPublished || props.dates?.conte
         <time 
           :datetime="dates.contentUpdated">
             {{ formatDate(dates.contentUpdated) }}
-          </time>
+        </time>
         </span>
     </div>
     <section v-if="sources" class="article-sources">
