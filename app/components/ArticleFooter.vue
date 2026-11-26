@@ -1,9 +1,9 @@
 <script setup>
-const props = defineProps({ dates: Object, sources: String, illustrationSources: String, sourcesHeading: String, illustrationsHeading: String })
+const props = defineProps({ dates: Object, sources: Array, illustrationSources: Array, sourcesHeading: String, illustrationsHeading: String })
 const firstPublishedLabel = computed(() => props.dates?.firstPublishedLabel ?? 'Data pierwszej publikacji artykułu')
 const contentUpdatedLabel = computed(() => props.dates?.contentUpdatedLabel ?? 'Ostatnia aktualizacja treści')
 const formatDate = value => value ? value.split('-').reverse().join('.') : ''
-const visible = computed(() => props.dates?.firstPublished || props.dates?.contentUpdated || props.sources || props.illustrationSources)
+const visible = computed(() => props.dates?.firstPublished || props.dates?.contentUpdated || props.sources?.length || props.illustrationSources?.length)
 </script>
 
 <template>
@@ -26,13 +26,13 @@ const visible = computed(() => props.dates?.firstPublished || props.dates?.conte
         </time>
         </span>
     </div>
-    <section v-if="sources" class="article-sources">
+    <section v-if="sources?.length" class="article-sources">
       <h3 v-if="sourcesHeading" class="sources-heading">{{ sourcesHeading }}</h3>
-      <div v-html="sources"></div>
+      <ArticleMarkup :nodes="sources" />
     </section>
-    <section v-if="illustrationSources" class="article-illustrations">
+    <section v-if="illustrationSources?.length" class="article-illustrations">
       <h3 v-if="illustrationsHeading" class="illustrations-heading">{{ illustrationsHeading }}</h3>
-      <div v-html="illustrationSources"></div>
+      <ArticleMarkup :nodes="illustrationSources" />
     </section>
   </footer>
 </template>

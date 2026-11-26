@@ -13,7 +13,7 @@ Nuxt pobiera opublikowany artykuł przez GraphQL po stronie serwera. Token NUXT_
 
 `npm run build` buduje SSR, `npm start` uruchamia wynik.
 
-Pierwsza migracja obejmuje Ur, oryginalne style, fonty i ilustracje oraz menu Vue. Pozostałe adresy z menu oczekują migracji i zwracają 404. Strona główna pobiera artykuł ze Strapi o ścieżce `/`. Nie przeniesiono jeszcze starej wyszukiwarki, dodatkowych paneli bocznych i lightboxa jQuery. Obrazy otwierają się przez zwykłe odnośniki. Treść HTML jest sanitowana na serwerze.
+Pierwsza migracja obejmuje Ur, oryginalne style, fonty i ilustracje oraz menu Vue pobierane ze Strapi. Pozostałe adresy z menu oczekują migracji i zwracają 404. Strona główna pobiera artykuł ze Strapi o ścieżce `/`. Nie przeniesiono jeszcze starej wyszukiwarki, dodatkowych paneli bocznych i lightboxa jQuery. Obrazy otwierają się przez zwykłe odnośniki. Treść HTML jest sanitowana na serwerze.
 
 Ilustracje istniejącej strony są na razie wersjonowane w public/grafika; nowe uploady Strapi wymagają publicznego URL CMS na produkcji.
 
@@ -23,7 +23,7 @@ W tym katalogu wykonaj `./run-local.sh`. Dołączona, ignorowana przez Git kopia
 
 ## Treści z edytora
 
-API pobiera `bodyHtml` oraz komponenty `breadcrumbs { label href }`. Nawigacja powstaje wyłącznie z listy `breadcrumbs` w Vue. Token pozostaje po stronie serwera. HTML z edytora nadal podlega sanitacji. Dopuszczony jest wyłącznie styl szerokości ilustracji; skrypty i obsługa zdarzeń są usuwane.
+API pobiera `bodyHtml` oraz komponenty `breadcrumbs { label href }`. Ścieżka nawigacji powstaje z listy `breadcrumbs`. Nuxt pobiera opublikowane menu główne z pola GraphQL `mainMenu` w tym samym żądaniu co artykuł. Przy wdrożeniu uruchom najpierw CMS z modelem menu, a potem zaktualizowany frontend. Token pozostaje po stronie serwera. HTML z edytora nadal podlega sanitacji. Dopuszczony jest wyłącznie styl szerokości ilustracji; skrypty i obsługa zdarzeń są usuwane.
 
 `NUXT_STRAPI_MEDIA_URL` to publiczny adres CMS dla względnych `/uploads/` (lokalnie http://localhost:1337, na produkcji np. https://cms.starozytnysumer.pl). Zmiana nie dotyczy dawnych `/grafika/`. Ilustracje formatujemy istniejącymi klasami z `public/css/pictures.css`.
 

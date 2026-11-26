@@ -1,4 +1,6 @@
 import sanitizeHtml from 'sanitize-html'
+import { normalizeMenu } from '../utils/main-menu'
+import { toArticleMarkup } from '../utils/article-markup'
 import { splitArticleAtIntro, splitArticleAtBackToTop } from '../utils/article-watermark'
 export default defineEventHandler(async (event) => {
   const path = getQuery(event).path
@@ -9,10 +11,21 @@ export default defineEventHandler(async (event) => {
     result = await $fetch(`${config.strapiUrl}/graphql`, {
       method: 'POST', timeout: 10000,
       headers: config.strapiToken ? { Authorization: `Bearer ${config.strapiToken}` } : {},
-      body: { query: `query Article($path: String!) { siteLabels { backToTopLabel headerTitle headerSubtitle headerPeriod sitemapLabel breadcrumbsLabel breadcrumbsAriaLabel contactLabel sourcesHeading illustrationsHeading illustrationImageTitle } articles(filters: { path: { eq: $path } }, status: PUBLISHED) { title path description bodyHtml breadcrumbs { label href } dates { firstPublishedLabel firstPublished contentUpdatedLabel contentUpdated } sources illustrationSources watermark { alt image { url alternativeText } } footerWatermark { alt image { url alternativeText } } } }`, variables: { path } }
+      body: { query: `query Article($path: String!) {
+        mainMenu {
+          name url
+          children {
+            name url
+            children {
+              name url
+              children { name url }
+            }
+          }
+        }
+        siteLabels { backToTopLabel headerTitle headerSubtitle headerPeriod sitemapLabel breadcrumbsLabel breadcrumbsAriaLabel contactLabel sourcesHeading illustrationsHeading illustrationImageTitle } articles(filters: { path: { eq: $path } }, status: PUBLISHED) { title path description bodyHtml breadcrumbs { label href } dates { firstPublishedLabel firstPublished contentUpdatedLabel contentUpdated } sources illustrationSources watermark { alt image { url alternativeText } } footerWatermark { alt image { url alternativeText } } } }`, variables: { path } }
     })
   } catch { throw createError({ statusCode: 503, statusMessage: 'CMS unavailable' }) }
-  if (result.errors?.some((error: { path?: string[] }) => error.path?.[0] !== 'siteLabels')) { console.error('Strapi GraphQL request failed'); throw createError({ statusCode: 502, statusMessage: 'CMS query failed' }) }
+  if (result.errors?.some((error: { path?: string[] }) => !['siteLabels', 'mainMenu'].includes(error.path?.[0] ?? ''))) { console.error('Strapi GraphQL request failed'); throw createError({ statusCode: 502, statusMessage: 'CMS query failed' }) }
   const article = result.data?.articles?.[0]
   if (!article) throw createError({ statusCode: 404, statusMessage: 'Article not found' })
   const siteLabels = result.data?.siteLabels ?? {}
@@ -44,8 +57,26 @@ export default defineEventHandler(async (event) => {
   }
   const watermark = normalizeWatermark(article.watermark)
   const footerWatermark = normalizeWatermark(article.footerWatermark)
-  const bodyHtml = clean(article.bodyHtml || '')
-  const articleBody = splitArticleAtBackToTop(bodyHtml)
+  const { bodyHtml, sources, illustrationSources, ...metadata } = article
+  const articleBody = splitArticleAtBackToTop(clean(bodyHtml || ''))
   const watermarkBody = watermark ? splitArticleAtIntro(articleBody.before) : null
-  return { ...article, watermark, watermarkBody, footerWatermark, articleBody, breadcrumbs, bodyHtml, siteLabels, sources: clean(article.sources || ''), illustrationSources: clean(article.illustrationSources || '') }
+
+  return {
+    ...metadata,
+    watermark,
+    watermarkBody: watermarkBody && {
+      before: toArticleMarkup(watermarkBody.before),
+      after: toArticleMarkup(watermarkBody.after)
+    },
+    footerWatermark,
+    articleBody: {
+      before: watermarkBody ? [] : toArticleMarkup(articleBody.before),
+      after: toArticleMarkup(articleBody.after)
+    },
+    breadcrumbs,
+    siteLabels,
+    menu: normalizeMenu(result.data?.mainMenu),
+    sources: toArticleMarkup(clean(sources || '')),
+    illustrationSources: toArticleMarkup(clean(illustrationSources || ''))
+  }
 })

@@ -1,5 +1,4 @@
 <script setup>
-import { data } from '../menu-data.js'
 const route = useRoute()
 const menuOpen = ref(false)
 const articlePath = computed(() => route.path === '/index.html' ? '/' : route.path)
@@ -11,7 +10,8 @@ useHead(() => ({ link: [{ rel: 'canonical', href: `https://starozytnysumer.pl${a
 <template>
   <div id="calosc" v-if="article">
     <div id="NAGLOWEK">
-      <button 
+      <button
+        v-if="article.menu?.length"
         class="hamburger" 
         :class="{ hamburgerClicked: menuOpen }" 
         aria-label="Menu" :aria-expanded="menuOpen"
@@ -38,26 +38,23 @@ useHead(() => ({ link: [{ rel: 'canonical', href: `https://starozytnysumer.pl${a
     </div>
     <div id="TRESC">
       <template v-if="article.watermark && article.watermarkBody">
-        <div v-html="article.watermarkBody.before"></div>
+        <ArticleMarkup :nodes="article.watermarkBody.before" />
         <ArticleWatermark :watermark="article.watermark" />
-        <div v-html="article.watermarkBody.after"></div>
+        <ArticleMarkup :nodes="article.watermarkBody.after" />
       </template>
-      <div v-else v-html="article.articleBody.before"></div>
+      <ArticleMarkup v-else :nodes="article.articleBody.before" />
       <div v-if="article.siteLabels.backToTopLabel" class="gora_strony">
         <a href="#NAGLOWEK">{{ article.siteLabels.backToTopLabel }}</a>
       </div>
       <ArticleWatermark v-if="article.footerWatermark" :watermark="article.footerWatermark" variant="footer" />
-      <div 
-        v-if="article.articleBody.after" 
-        v-html="article.articleBody.after">
-      </div>
+      <ArticleMarkup v-if="article.articleBody.after.length" :nodes="article.articleBody.after" />
       <ArticleFooter :dates="article.dates" :sources="article.sources"
         :illustration-sources="article.illustrationSources"
         :sources-heading="article.siteLabels.sourcesHeading"
         :illustrations-heading="article.siteLabels.illustrationsHeading" />
     </div>
     <div id="MENU" :class="{ 'menu-open': menuOpen }">
-      <LegacyMenu :items="data.menu" />
+      <LegacyMenu v-if="article.menu?.length" :items="article.menu" />
     </div>
     <div id="STOPKA"><br>
       <p v-if="article.siteLabels.contactLabel" class="linki_dol_strony">
