@@ -1,6 +1,7 @@
 import sanitizeHtml from 'sanitize-html'
 import { normalizeMenu } from '../utils/main-menu'
 import { toArticleMarkup } from '../utils/article-markup'
+import { populateArticleToc } from '../utils/article-toc'
 import { splitArticleAtIntro, splitArticleAtBackToTop } from '../utils/article-watermark'
 export default defineEventHandler(async (event) => {
   const path = getQuery(event).path
@@ -33,7 +34,7 @@ export default defineEventHandler(async (event) => {
   const mediaUrl = (value: string) => value?.startsWith('/uploads/') ? `${config.strapiMediaUrl.replace(/\/$/, '')}${value}` : value
   const clean = (html: string) => sanitizeHtml(html, {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img','figure','figcaption','time']),
-    allowedAttributes: { '*': ['id','class','title'], a: ['href','target','rel'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], time: ['datetime'] },
+    allowedAttributes: { '*': ['id','class','title'], a: ['href','target','rel'], div: ['data-toc-labels'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], time: ['datetime'] },
     allowedStyles: { figure: { width: [/^\d+(?:\.\d+)?(?:%|px)$/] } },
     transformTags: {
       img: (tagName, { title, ...attribs }) => ({ tagName, attribs: {
@@ -61,18 +62,26 @@ export default defineEventHandler(async (event) => {
   const articleBody = splitArticleAtBackToTop(clean(bodyHtml || ''))
   const watermarkBody = watermark ? splitArticleAtIntro(articleBody.before) : null
 
+  const watermarkMarkup = watermarkBody && {
+    before: toArticleMarkup(watermarkBody.before),
+    after: toArticleMarkup(watermarkBody.after)
+  }
+  const bodyMarkup = {
+    before: watermarkMarkup ? [] : toArticleMarkup(articleBody.before),
+    after: toArticleMarkup(articleBody.after)
+  }
+  populateArticleToc(
+    watermarkMarkup?.before ?? bodyMarkup.before,
+    watermarkMarkup?.after ?? [],
+    bodyMarkup.after
+  )
+
   return {
     ...metadata,
     watermark,
-    watermarkBody: watermarkBody && {
-      before: toArticleMarkup(watermarkBody.before),
-      after: toArticleMarkup(watermarkBody.after)
-    },
+    watermarkBody: watermarkMarkup,
     footerWatermark,
-    articleBody: {
-      before: watermarkBody ? [] : toArticleMarkup(articleBody.before),
-      after: toArticleMarkup(articleBody.after)
-    },
+    articleBody: bodyMarkup,
     breadcrumbs,
     siteLabels,
     menu: normalizeMenu(result.data?.mainMenu),
