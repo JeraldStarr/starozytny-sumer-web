@@ -1,4 +1,5 @@
 import sanitizeHtml from 'sanitize-html'
+import { normalizeSidebar } from '../utils/sidebar'
 import { normalizeMenu } from '../utils/main-menu'
 import { toArticleMarkup } from '../utils/article-markup'
 import { populateArticleToc } from '../utils/article-toc'
@@ -7,11 +8,33 @@ export default defineEventHandler(async (event) => {
   const path = getQuery(event).path
   if (typeof path !== 'string' || !path.startsWith('/') || path.length > 500) throw createError({ statusCode: 400 })
   const config = useRuntimeConfig(event)
+  const graphqlUrl = `${config.strapiUrl.replace(/\/$/, '')}/graphql`
+  const headers = config.strapiToken ? { Authorization: `Bearer ${config.strapiToken}` } : {}
+  const sidebarRequest = $fetch<{ data?: { sidebar?: Parameters<typeof normalizeSidebar>[0] } }>(graphqlUrl, {
+    method: 'POST', timeout: 10000, headers,
+    body: { query: `query Sidebar {
+        sidebar {
+          watermark { ...SidebarWatermarkFields }
+          news { ...SidebarEntryFields }
+          recentlyUpdated { ...SidebarEntryFields }
+          mostVisited { ...SidebarEntryFields }
+        }
+      }
+      fragment SidebarWatermarkFields on SidebarWatermark {
+        image { url alternativeText }
+        imageAlt
+      }
+      fragment SidebarEntryFields on SidebarEntry {
+        title url date excerpt
+        image { url alternativeText }
+        imageAlt
+      }` }
+  }).catch(() => null)
+
   let result: any
   try {
-    result = await $fetch(`${config.strapiUrl}/graphql`, {
-      method: 'POST', timeout: 10000,
-      headers: config.strapiToken ? { Authorization: `Bearer ${config.strapiToken}` } : {},
+    result = await $fetch(graphqlUrl, {
+      method: 'POST', timeout: 10000, headers,
       body: { query: `query Article($path: String!) {
         mainMenu {
           name url
@@ -23,9 +46,15 @@ export default defineEventHandler(async (event) => {
             }
           }
         }
-        siteLabels { backToTopLabel headerTitle headerSubtitle headerPeriod sitemapLabel breadcrumbsLabel breadcrumbsAriaLabel contactLabel sourcesHeading illustrationsHeading illustrationImageTitle } articles(filters: { path: { eq: $path } }, status: PUBLISHED) { title path description bodyHtml breadcrumbs { label href } dates { firstPublishedLabel firstPublished contentUpdatedLabel contentUpdated } sources illustrationSources watermark { alt image { url alternativeText } } footerWatermark { alt image { url alternativeText } } } }`, variables: { path } }
+        siteLabels { backToTopLabel headerTitle headerSubtitle headerPeriod sitemapLabel breadcrumbsLabel breadcrumbsAriaLabel contactLabel sourcesHeading illustrationsHeading illustrationImageTitle } articles(filters: { path: { eq: $path } }, status: PUBLISHED) { title path description bodyHtml breadcrumbs { label href } dates { firstPublishedLabel firstPublished contentUpdatedLabel contentUpdated } sources illustrationSources watermark { alt image { url alternativeText } } footerWatermark { alt image { url alternativeText } } } }
+`, variables: { path } }
     })
-  } catch { throw createError({ statusCode: 503, statusMessage: 'CMS unavailable' }) }
+  } catch (error) {
+    const failure = error as { response?: { status: number }; cause?: { code?: string } }
+    const upstreamStatus = failure.response?.status
+    console.error('Strapi article request failed', upstreamStatus ?? failure.cause?.code ?? 'connection error')
+    throw createError({ statusCode: upstreamStatus ? 502 : 503 })
+  }
   if (result.errors?.some((error: { path?: string[] }) => !['siteLabels', 'mainMenu'].includes(error.path?.[0] ?? ''))) { console.error('Strapi GraphQL request failed'); throw createError({ statusCode: 502, statusMessage: 'CMS query failed' }) }
   const article = result.data?.articles?.[0]
   if (!article) throw createError({ statusCode: 404, statusMessage: 'Article not found' })
@@ -34,7 +63,7 @@ export default defineEventHandler(async (event) => {
   const mediaUrl = (value: string) => value?.startsWith('/uploads/') ? `${config.strapiMediaUrl.replace(/\/$/, '')}${value}` : value
   const clean = (html: string) => sanitizeHtml(html, {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img','figure','figcaption','time']),
-    allowedAttributes: { '*': ['id','class','title'], a: ['href','target','rel'], div: ['data-toc-labels'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], time: ['datetime'] },
+    allowedAttributes: { '*': ['id','class','title'], a: ['href','target','rel'], div: ['data-toc-labels','data-toc-position'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], time: ['datetime'] },
     allowedStyles: { figure: { width: [/^\d+(?:\.\d+)?(?:%|px)$/] } },
     transformTags: {
       img: (tagName, { title, ...attribs }) => ({ tagName, attribs: {
@@ -84,6 +113,7 @@ export default defineEventHandler(async (event) => {
     articleBody: bodyMarkup,
     breadcrumbs,
     siteLabels,
+    sidebar: normalizeSidebar((await sidebarRequest)?.data?.sidebar, mediaUrl),
     menu: normalizeMenu(result.data?.mainMenu),
     sources: toArticleMarkup(clean(sources || '')),
     illustrationSources: toArticleMarkup(clean(illustrationSources || ''))

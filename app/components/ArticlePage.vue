@@ -3,7 +3,15 @@ const route = useRoute()
 const menuOpen = ref(false)
 const articlePath = computed(() => route.path === '/index.html' ? '/' : route.path)
 const { data: article, error } = await useFetch('/api/article', { query: { path: articlePath } })
-if (error.value) throw createError({ statusCode: error.value.statusCode || 503, statusMessage: error.value.statusCode === 404 ? 'Nie znaleziono artykułu' : 'Nie można pobrać artykułu z CMS' })
+if (error.value) {
+  const statusCode = error.value.statusCode || 503
+  const messages = {
+    404: 'Nie znaleziono artykułu',
+    502: 'CMS zwrócił błąd podczas pobierania artykułu',
+    503: 'Nie można połączyć się z CMS'
+  }
+  throw createError({ statusCode, message: messages[statusCode] || 'Nie można pobrać artykułu z CMS' })
+}
 useSeoMeta({ title: () => article.value?.title, description: () => article.value?.description, ogTitle: () => article.value?.title, ogDescription: () => article.value?.description, ogType: 'article' })
 useHead(() => ({ link: [{ rel: 'canonical', href: `https://starozytnysumer.pl${article.value?.path || route.path}` }] }))
 </script>
@@ -55,6 +63,7 @@ useHead(() => ({ link: [{ rel: 'canonical', href: `https://starozytnysumer.pl${a
     </div>
     <div id="MENU" :class="{ 'menu-open': menuOpen }">
       <LegacyMenu v-if="article.menu?.length" :items="article.menu" />
+      <SiteSidebar v-if="article.sidebar" :sidebar="article.sidebar" />
     </div>
     <div id="STOPKA"><br>
       <p v-if="article.siteLabels.contactLabel" class="linki_dol_strony">

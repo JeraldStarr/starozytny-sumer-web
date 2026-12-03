@@ -1,9 +1,11 @@
 .strukturaArtykulu {
     /* blok, w którym wyświetlana jest struktura artykułu*/
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
     background-color: #F5F9FA;
     font-size: 14px;
     color: black;
-    margin-right: 10px;
     border-style: solid;
     width: 40%;
 }
@@ -11,21 +13,13 @@
 .strukturaArtykulu span {
     color: black;
     font-weight: bold;
-    display: block;
-    margin: 7px 0;
-    margin-left: 29%;
+    font-size: 16px;
+    text-align: center;
 }
 
 .strukturaArtykulu li {
     list-style-type: disc;
-    padding: 3px 0;
-}
-
-.strukturaArtykulu ol {
-    float: left;
-    margin: 0;
-    padding: 0;
-    padding: 12%;
+    line-height: 150%;
 }
 
 @media (min-width: 320px) and (max-width: 479px) {

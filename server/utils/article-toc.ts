@@ -73,8 +73,9 @@ export function populateArticleToc(...parts: ArticleMarkupNode[][]) {
         children: [{ tag: 'a', attributes: { href }, children: [text] }]
       }
     })
+    const position = block.attributes['data-toc-position'] === 'left' ? 'plywaLewo' : 'plywaPrawo'
     block.tag = 'nav'
-    block.attributes = { class: 'strukturaArtykulu plywaPrawo', 'aria-label': 'Spis treści artykułu' }
+    block.attributes = { class: `strukturaArtykulu ${position}`, 'aria-label': 'Spis treści artykułu' }
     block.children = [
       { tag: 'span', attributes: {}, children: ['Spis treści'] },
       { tag: 'ol', attributes: {}, children: items }
