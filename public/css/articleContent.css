@@ -28,3 +28,69 @@
         width: 94%;
     }
 }
+
+#TRESC #content {
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    list-style-type: none;
+    width: 45%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+#TRESC #content a {
+    text-decoration: none;
+    color: #702525;
+}
+
+#TRESC #content a:hover {
+    text-decoration: underline;
+}
+
+#TRESC #content .subcontent {
+    text-transform: none;
+    margin: 3% 10%;
+    list-style-type: disc;
+    font-weight: normal;
+}
+
+#TRESC #content .subcontent a {
+    color: black!important;
+}
+
+#TRESC #content .subcontent li:before {
+    content: "➲ ";
+}
+
+#TRESC #content .thirdLevelcontent {
+    margin: 3% 0 3% 7%;
+}
+
+#TRESC #content .thirdLevelcontent li:before {
+    content: "• ";
+}
+
+#TRESC #content .fourthLevelcontent {
+    margin: 3% 0 3% 9%;
+}
+
+#TRESC #content .fourthLevelcontent li:before {
+    content: "- ";
+}
+
+@media (min-width: 480px) and (max-width: 768px) {
+    #TRESC #content {
+        margin-left: 1%;
+        margin-right: 1%;
+        width: 95%;
+    }
+}
+
+@media (min-width: 320px) and (max-width: 479px) {
+    #TRESC #content {
+        margin-left: 0px;
+        margin-right: 0px;
+        width: 99%;
+    }
+}
