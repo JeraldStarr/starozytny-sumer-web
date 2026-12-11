@@ -180,6 +180,17 @@ body {
     line-height: 30px;
 }
 
+#TRESC .notes p {
+    margin-top: 5px;
+    margin-bottom: 5px;
+    text-align: center;
+    line-height: initial;
+}
+
+#TRESC .notes {
+    max-width: 265px;
+}
+
 .naglowek_notes {
     /*nagłówek do bloku o klasie .notes*/
     font-size: 14px;

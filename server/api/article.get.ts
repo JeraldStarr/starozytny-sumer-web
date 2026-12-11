@@ -63,8 +63,11 @@ export default defineEventHandler(async (event) => {
   const mediaUrl = (value: string) => value?.startsWith('/uploads/') ? `${config.strapiMediaUrl.replace(/\/$/, '')}${value}` : value
   const clean = (html: string) => sanitizeHtml(html, {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img','figure','figcaption','time']),
-    allowedAttributes: { '*': ['id','class','title'], a: ['href','target','rel'], div: ['data-toc-labels','data-toc-position'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], time: ['datetime'] },
-    allowedStyles: { figure: { width: [/^\d+(?:\.\d+)?(?:%|px)$/] } },
+    allowedAttributes: { '*': ['id','class','title'], a: ['href','target','rel'], div: ['data-toc-labels','data-toc-position'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], span: ['style'], time: ['datetime'] },
+    allowedStyles: {
+      figure: { width: [/^\d+(?:\.\d+)?(?:%|px)$/] },
+      span: { 'font-size': [/^\d+(?:\.\d+)?px$/] }
+    },
     transformTags: {
       img: (tagName, { title, ...attribs }) => ({ tagName, attribs: {
         ...attribs,
