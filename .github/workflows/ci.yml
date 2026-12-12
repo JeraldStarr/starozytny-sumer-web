@@ -61,7 +61,7 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker rm -f ci-nuxt || true
-                - name: Login to GitHub Container Registry
+      - name: Login to GitHub Container Registry
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v4
         with:
