@@ -1,0 +1,60 @@
+name: Web Continuous Integration
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build:
+    name: Build and test Nuxt Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: starozytny-sumer-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start Nuxt container
+        run: |
+          docker run -d \
+            --name ci-nuxt \
+            -p 127.0.0.1:3000:3000 \
+            starozytny-sumer-web:ci
+
+      - name: Wait for Nuxt healthcheck
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health \
+              | jq -e '.status == "ok"'; then
+              echo "Nuxt healthcheck passed"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Nuxt healthcheck failed"
+          exit 1
+
+      - name: Show container logs
+        if: failure()
+        run: docker logs ci-nuxt || true
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f ci-nuxt || true
