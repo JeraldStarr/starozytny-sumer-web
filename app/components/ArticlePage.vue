@@ -61,6 +61,7 @@ useHead(() => ({ link: [{ rel: 'canonical', href: `https://starozytnysumer.pl${a
         :sources-heading="article.siteLabels.sourcesHeading"
         :illustrations-heading="article.siteLabels.illustrationsHeading" />
     </div>
+    <LinkTooltips v-if="article.linkTooltips?.length" :key="article.path" :items="article.linkTooltips" />
     <div id="MENU" :class="{ 'menu-open': menuOpen }">
       <LegacyMenu v-if="article.menu?.length" :items="article.menu" />
       <SiteSidebar v-if="article.sidebar" :sidebar="article.sidebar" />

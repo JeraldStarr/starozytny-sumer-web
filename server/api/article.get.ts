@@ -46,6 +46,7 @@ export default defineEventHandler(async (event) => {
             }
           }
         }
+        linkTooltips { identifier name topText bottomText alt image { url alternativeText } }
         siteLabels { backToTopLabel headerTitle headerSubtitle headerPeriod sitemapLabel breadcrumbsLabel breadcrumbsAriaLabel contactLabel sourcesHeading illustrationsHeading illustrationImageTitle } articles(filters: { path: { eq: $path } }, status: PUBLISHED) { title path description bodyHtml breadcrumbs { label href } dates { firstPublishedLabel firstPublished contentUpdatedLabel contentUpdated } sources illustrationSources watermark { alt image { url alternativeText } } footerWatermark { alt image { url alternativeText } } } }
 `, variables: { path } }
     })
@@ -61,9 +62,17 @@ export default defineEventHandler(async (event) => {
   const siteLabels = result.data?.siteLabels ?? {}
   const illustrationImageTitle = siteLabels.illustrationImageTitle?.trim()
   const mediaUrl = (value: string) => value?.startsWith('/uploads/') ? `${config.strapiMediaUrl.replace(/\/$/, '')}${value}` : value
+  const linkTooltips = (result.data?.linkTooltips ?? []).map((item: {
+    identifier: string, name: string, topText?: string, bottomText?: string, alt?: string,
+    image?: { url: string, alternativeText?: string }
+  }) => ({
+    identifier: item.identifier, name: item.name, topText: item.topText, bottomText: item.bottomText,
+    alt: item.alt ?? item.image?.alternativeText ?? '',
+    src: /^(?:\/uploads\/|https?:\/\/)/i.test(item.image?.url ?? '') ? mediaUrl(item.image?.url ?? '') : null
+  }))
   const clean = (html: string) => sanitizeHtml(html, {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img','figure','figcaption','time']),
-    allowedAttributes: { th: ['colspan', 'rowspan', 'scope'], td: ['colspan', 'rowspan'], '*': ['id','class','title'], a: ['href','target','rel'], div: ['data-toc-labels','data-toc-position'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], span: ['style'], time: ['datetime'] },
+    allowedAttributes: { th: ['colspan', 'rowspan', 'scope'], td: ['colspan', 'rowspan'], '*': ['id','class','title'], a: ['href','target','rel','data-tooltip'], div: ['data-toc-labels','data-toc-position'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], span: ['style'], time: ['datetime'] },
     allowedStyles: {
       figure: { width: [/^\d+(?:\.\d+)?(?:%|px)$/] },
       span: { 'font-size': [/^\d+(?:\.\d+)?px$/] }
@@ -110,6 +119,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     ...metadata,
+    linkTooltips,
     watermark,
     watermarkBody: watermarkMarkup,
     footerWatermark,
