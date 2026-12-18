@@ -175,7 +175,7 @@ body {
     padding-right: 25px;
 }
 
-#TRESC p:not(.daty_zrodla) {
+#TRESC p:not(.daty_zrodla, .download) {
     font-size: 20px;
     line-height: 30px;
 }
@@ -329,7 +329,7 @@ h2 {
         padding-right: 1px;
     }
 
-    #TRESC p:not(.daty_zrodla) {
+    #TRESC p:not(.daty_zrodla, .download) {
         font-size: 15px;
         line-height: 25px;
     }
@@ -399,4 +399,23 @@ h2 {
     body {
         text-align: center;
     }
+}
+#TRESC :is(.article-gallery, #galeria) {
+    display: flex;
+    flex-wrap: wrap;
+    clear: both;
+    gap: 8px;
+    margin: 1rem 0;
+}
+
+#TRESC :is(.article-gallery, #galeria) > a {
+    display: block;
+    line-height: 0;
+}
+
+#TRESC :is(.article-gallery, #galeria) > a img {
+    display: block;
+    width: 80px;
+    height: 80px;
+    object-fit: contain;
 }

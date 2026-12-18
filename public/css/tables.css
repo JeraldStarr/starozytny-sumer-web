@@ -1,0 +1,60 @@
+/* CKEditor wraps a table and its optional caption in a single figure. */
+#TRESC figure.table {
+    clear: both;
+    max-width: 100%;
+    margin: 30px auto;
+    overflow-x: auto;
+}
+
+#TRESC table {
+    margin-inline: auto;
+    border-collapse: collapse;
+    color: black;
+    font-size: 14px;
+    text-align: center;
+}
+
+#TRESC table :is(th, td) {
+    border: 1px solid #222;
+    padding: 6px 10px;
+}
+
+#TRESC table th {
+    background: #d3d9df;
+    font-weight: bold;
+}
+
+#TRESC table:not(.table-info) > tbody > tr > th {
+    background: transparent;
+}
+
+#TRESC table:not(.table-info) tbody tr:nth-child(odd) {
+    background: #e5e7ea;
+}
+
+#TRESC table.table-info {
+    width: 75%;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+}
+
+#TRESC table.table-info :is(th, td) {
+    padding: 3%;
+}
+
+#TRESC figure.table > figcaption {
+    position: sticky;
+    left: 0;
+    max-width: 62ch;
+    margin: auto;
+    border: 0;
+    padding: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    #TRESC table.table-info { width: 100%; }
+}

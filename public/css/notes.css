@@ -76,3 +76,29 @@ ol.none
         width: 91%;
     }
 }
+/* Quotations and groups of dynasty lists in the history articles. */
+#TRESC .quote:is(.quote-narrow, .quote-wide) {
+    box-sizing: border-box;
+    margin: 5% auto;
+    width: 87%;
+}
+
+#TRESC .quote.quote-narrow {
+    width: 57%;
+}
+
+#TRESC .dynasty-list {
+    box-sizing: border-box;
+    margin: 3%;
+    max-width: min(265px, 94%);
+}
+
+#TRESC .dynasty-row {
+    clear: both;
+}
+
+@media (max-width: 768px) {
+    #TRESC .quote:is(.quote-narrow, .quote-wide) {
+        width: 100%;
+    }
+}
