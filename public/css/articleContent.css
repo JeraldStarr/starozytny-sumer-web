@@ -94,3 +94,33 @@
         width: 99%;
     }
 }
+
+#TRESC .article-details > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 10px 0 0 25px;
+    font-weight: bold;
+    font-size: 1.17em;
+    background: url("/grafika/ikonka/open.png") no-repeat 0 11px;
+}
+
+#TRESC .article-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+#TRESC .article-details[open] > summary {
+    background-image: url("/grafika/ikonka/close.png");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #TRESC .article-details[open] > p {
+        animation: reveal-details 1s;
+    }
+}
+
+@keyframes reveal-details {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+#TRESC .note-centered { text-align: center; }

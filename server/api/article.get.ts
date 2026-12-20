@@ -71,7 +71,7 @@ export default defineEventHandler(async (event) => {
     src: /^(?:\/uploads\/|https?:\/\/)/i.test(item.image?.url ?? '') ? mediaUrl(item.image?.url ?? '') : null
   }))
   const clean = (html: string) => sanitizeHtml(html, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img','figure','figcaption','time']),
+    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img','figure','figcaption','time','details','summary']),
     allowedAttributes: { th: ['colspan', 'rowspan', 'scope'], td: ['colspan', 'rowspan'], '*': ['id','class','title'], a: ['href','target','rel','data-tooltip'], div: ['data-toc-labels','data-toc-position'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], span: ['style'], time: ['datetime'] },
     allowedStyles: {
       figure: { width: [/^\d+(?:\.\d+)?(?:%|px)$/] },

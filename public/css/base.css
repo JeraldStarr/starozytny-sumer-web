@@ -1,3 +1,17 @@
+@font-face {
+  font-family: "Sumer Shar2";
+  src: url("/fonts/cuneiform/SumerShar2.woff2") format("woff2");
+  unicode-range: U+122B9;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Cuneiform";
+  src: url("/fonts/cuneiform/NotoSansCuneiform-Regular.woff2") format("woff2");
+  unicode-range: U+12000-1254F;
+  font-display: swap;
+}
+
 html,
 body {
     background-color: rgb(236, 234, 234);
@@ -46,7 +60,7 @@ body {
     max-width: 1200px;
     margin: 0 auto;
     padding: 10px;
-    font-family: "Lato";
+    font-family: "Sumer Shar2", "Noto Sans Cuneiform", "Lato", sans-serif;
 }
 
 /**
