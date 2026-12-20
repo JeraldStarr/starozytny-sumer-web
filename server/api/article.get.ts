@@ -72,12 +72,16 @@ export default defineEventHandler(async (event) => {
   }))
   const clean = (html: string) => sanitizeHtml(html, {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img','figure','figcaption','time','details','summary']),
-    allowedAttributes: { th: ['colspan', 'rowspan', 'scope'], td: ['colspan', 'rowspan'], '*': ['id','class','title'], a: ['href','target','rel','data-tooltip'], div: ['data-toc-labels','data-toc-position'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], span: ['style'], time: ['datetime'] },
+    allowedAttributes: { details: ['open'], th: ['colspan', 'rowspan', 'scope'], td: ['colspan', 'rowspan'], '*': ['id','class','title'], a: ['href','target','rel','data-tooltip'], div: ['data-toc-labels','data-toc-position'], img: ['src','alt','width','height','loading','srcset','sizes'], figure: ['id','class','title','style'], span: ['style'], time: ['datetime'] },
     allowedStyles: {
       figure: { width: [/^\d+(?:\.\d+)?(?:%|px)$/] },
       span: { 'font-size': [/^\d+(?:\.\d+)?px$/] }
     },
     transformTags: {
+      // The CMS keeps details open for editing. Only an explicit preference opens them for readers.
+      details: (tagName, { open, 'data-default-open': expanded, ...attribs }) => ({
+        tagName, attribs: expanded === 'true' ? { ...attribs, open: 'open' } : attribs
+      }),
       img: (tagName, { title, ...attribs }) => ({ tagName, attribs: {
         ...attribs,
         ...(illustrationImageTitle ? { title: illustrationImageTitle } : {}),
