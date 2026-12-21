@@ -23,6 +23,10 @@
     background: rgb(135 121 115 / 80%);
 }
 
+.article-image-preview--gallery::backdrop {
+    background: rgb(209 36 36 / 90%);
+}
+
 .article-image-preview__frame {
     position: relative;
     box-sizing: border-box;

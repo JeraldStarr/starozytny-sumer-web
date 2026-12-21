@@ -99,6 +99,7 @@ export default defineNuxtPlugin(() => {
     event.preventDefault()
     trigger = link
     const inGallery = isGalleryImage(link)
+    dialog.classList.toggle('article-image-preview--gallery', inGallery)
     gallery = Array.from(document.querySelectorAll<HTMLAnchorElement>('#TRESC a[href]'))
       .filter(candidate => isImageLink(candidate) && isGalleryImage(candidate) === inGallery)
     controls.forEach(button => { button.hidden = gallery.length < 2 })
