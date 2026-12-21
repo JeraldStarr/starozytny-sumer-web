@@ -28,6 +28,9 @@ export default defineNuxtPlugin(() => {
   let selectedImage: HTMLImageElement | null = null
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const fadeDuration = 200
+  let displayedThumbnail: HTMLImageElement | null = null
+  let closing = false
+  let opening: Animation | undefined
 
   function stopAnimations() {
     frame.getAnimations().forEach(animation => animation.cancel())
@@ -68,12 +71,57 @@ export default defineNuxtPlugin(() => {
     image.style.width = `${width}px`
   }
 
-  closeButton.addEventListener('click', () => dialog.close())
+  function animatePreview(reverse = false) {
+    if (reducedMotion.matches || !frame.animate) return
+    const options: KeyframeAnimationOptions = {
+      duration: 300,
+      direction: reverse ? 'reverse' : 'normal',
+      fill: reverse ? 'forwards' : 'none'
+    }
+    const from = displayedThumbnail?.getBoundingClientRect()
+    const to = media.querySelector('img')?.getBoundingClientRect()
+    if (dialog.classList.contains('article-image-preview--gallery') ||
+        !from?.width || !from.height || !to?.width || !to.height) {
+      return frame.animate([{ opacity: 0 }, { opacity: 1 }], { ...options, easing: 'ease-in-out' })
+    }
+
+    // Reversing easeInSine gives the easeOutSine return to the thumbnail.
+    const offset = `translate(${from.left - to.left}px, ${from.top - to.top}px)`
+    const scale = `scale(${from.width / to.width}, ${from.height / to.height})`
+    return frame.animate([{ transform: `${offset} ${scale}` }, { transform: 'none' }], {
+      ...options, easing: 'cubic-bezier(.47, 0, .745, .715)'
+    })
+  }
+
+  function closePreview() {
+    if (closing || !dialog.open) return
+    closing = true
+    selectedImage = null
+    let exit
+    if (opening?.playState === 'running' && !reducedMotion.matches) {
+      opening.reverse()
+      exit = opening
+    } else {
+      stopAnimations()
+      exit = animatePreview(true)
+    }
+    if (!exit) return dialog.close()
+    exit.finished.then(() => dialog.close(), () => dialog.close())
+  }
+
+  closeButton.addEventListener('click', closePreview)
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault()
+    closePreview()
+  })
   dialog.addEventListener('click', event => {
-    if (event.target === dialog) dialog.close()
+    if (event.target === dialog) closePreview()
   })
   dialog.addEventListener('close', () => {
     stopAnimations()
+    closing = false
+    opening = undefined
+    displayedThumbnail = null
     gallery = []
     selectedImage = null
     media.replaceChildren()
@@ -82,6 +130,7 @@ export default defineNuxtPlugin(() => {
     trigger = null
   })
   window.addEventListener('resize', () => {
+    if (closing) return
     frame.getAnimations().forEach(animation => animation.cancel())
     fit()
   })
@@ -117,7 +166,7 @@ export default defineNuxtPlugin(() => {
   }
 
   function move(step: number) {
-    if (gallery.length > 1) showImage((index + step + gallery.length) % gallery.length)
+    if (!closing && gallery.length > 1) showImage((index + step + gallery.length) % gallery.length)
   }
 
   controls.forEach(button => {
@@ -161,25 +210,15 @@ export default defineNuxtPlugin(() => {
       }
       const fromFrame = frame.getBoundingClientRect()
       if (selectedImage !== fullImage || !link.isConnected) return
+      displayedThumbnail = thumbnail
       media.replaceChildren(fullImage)
       caption.textContent = link.title.trim()
       caption.hidden = !caption.textContent
       openPreview()
       fit()
 
-      if (!animate) return
-      if (!initial) {
-        resizeFrame(fromFrame, isGalleryImage(link) ? 900 : 300)
-      } else {
-        const from = thumbnail.getBoundingClientRect()
-        const to = fullImage.getBoundingClientRect()
-        if (from.width && from.height && to.width && to.height) {
-          frame.animate([
-            { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`, opacity: 0.4 },
-            { transform: 'none', opacity: 1 }
-          ], { duration: 300, easing: 'cubic-bezier(.39, .575, .565, 1)' })
-        }
-      }
+      if (initial) opening = animatePreview()
+      else if (animate) resizeFrame(fromFrame, isGalleryImage(link) ? 900 : 300)
     }, { once: true })
 
     fullImage.addEventListener('error', () => {
