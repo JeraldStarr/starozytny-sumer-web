@@ -1,44 +1,99 @@
 # Starożytny Sumer — frontend
 
-Wymagany Node.js 24 (`nvm install && nvm use`).
+## Architektura serwisu
+
+Serwis składa się z dwóch aplikacji. **Nuxt** (`starozytny-sumer-web`) wyświetla strony czytelnikom. **Strapi** (`starozytny-sumer-cms`) udostępnia panel redakcyjny, przechowuje treści i obsługuje zapytania GraphQL.
+
+### Skąd strona pobiera dane?
+
+Strzałki ciągłe pokazują, kto wysyła żądanie i dokąd. Linie przerywane wskazują, które aplikacje korzystają z Node.js i npm.
+
+```mermaid
+flowchart TB
+    browser["Przeglądarka czytelnika"]
+    editor["Przeglądarka redaktora"]
+    subgraph web["starozytny-sumer-web"]
+        page["Nuxt 4 i Vue 3<br/>Renderowanie strony"]
+        api["Nitro<br/>GET /api/article"]
+        page -->|"Ścieżka artykułu"| api
+    end
+    subgraph cms["starozytny-sumer-cms"]
+        panel["Panel Strapi<br/>React i CKEditor 5"]
+        backend["Strapi 5"]
+        files["Pliki Media Library<br/>public/uploads"]
+        panel -->|"Edycja i publikacja"| backend
+        backend -->|"Zapis plików"| files
+    end
+    browser -->|"Adres strony"| page
+    editor -->|"/admin"| panel
+    api -->|"GraphQL POST /graphql"| backend
+    backend -->|"Odczyt i zapis treści"| db[("SQLite lub PostgreSQL")]
+    browser -->|"Pobieranie obrazów"| files
+    tools["Node.js 24 i npm"] -.-> web
+    tools -.-> cms
+```
+
+1. Nuxt ustala ścieżkę artykułu na podstawie adresu strony. Dla strony głównej i adresu `/index.html` używa ścieżki `/`.
+2. Podczas pierwszego wejścia Nuxt renderuje stronę na serwerze (SSR). Komponent `ArticlePage.vue` pobiera dane przez [GET /api/article](server/api/article.get.ts). Serwer Nuxta wysyła do Strapi zapytania GraphQL o opublikowany artykuł, menu, panel boczny i ustawienia serwisu.
+3. Nuxt oczyszcza HTML, przygotowuje adresy mediów i zwraca stronę czytelnikowi. Przeglądarka pobiera ilustracje bezpośrednio z publicznego adresu mediów.
+
+Po opublikowaniu artykułu w Strapi wystarczy odświeżyć stronę. Zmiana treści nie wymaga ponownego budowania frontendu.
+
+### Środowisko i zależności
+
+| Element | Rola w projekcie |
+| --- | --- |
+| Node.js 24 | Uruchamia serwer Nuxta i aplikację Strapi. |
+| npm | Instaluje zależności i uruchamia skrypty każdego repozytorium. Każda aplikacja ma własne `package.json` i `package-lock.json`. |
+| Nuxt, Vue i Vue Router | Obsługują adresy stron, renderowanie HTML i interakcje w przeglądarce. |
+| Nitro | Obsługuje serwerowe API Nuxta i komunikację ze Strapi. |
+| `sanitize-html` i `htmlparser2` | Oczyszczają i analizują HTML artykułów po stronie serwera. |
+| Strapi i wtyczka GraphQL | Udostępniają opublikowane treści frontendowi. |
+| React i CKEditor 5 | Obsługują panel administracyjny i edycję treści w CMS. |
+| SQLite lub PostgreSQL | Strapi domyślnie korzysta z SQLite. Do pracy z PostgreSQL służy ustawienie `DATABASE_CLIENT=postgres` w CMS. |
+
+Wersje bezpośrednich zależności frontendu znajdziesz w [package.json](package.json).
+
+## Połączenie z CMS
+
+Ustawienia frontendu znajdziesz w [.env.example](.env.example). W środowisku lokalnym skopiuj je do `.env` podczas pierwszego uruchomienia.
+
+| Zmienna | Przeznaczenie | Wartość lokalna |
+| --- | --- | --- |
+| `NUXT_STRAPI_URL` | Adres Strapi dostępny z serwera Nuxta. Nuxt dodaje do niego `/graphql`. | `http://127.0.0.1:1337` |
+| `NUXT_STRAPI_TOKEN` | Token dostępu do GraphQL używany wyłącznie na serwerze. | Pusty, jeśli CMS pozwala na publiczny odczyt wymaganych danych. |
+| `NUXT_STRAPI_MEDIA_URL` | Adres dostępny z przeglądarki, używany dla plików z Media Library pod `/uploads/`. | `http://localhost:1337` |
+
+W produkcji publicznym adresem mediów może być np. `https://cms.starozytnysumer.pl`. Jeśli tekst strony się wyświetla, ale brakuje ilustracji, sprawdź, czy przeglądarka może otworzyć adres obrazu.
+
+Katalog `public/grafika` zawiera grafiki interfejsu używane w CSS oraz obrazy dla danych startowych strony głównej i artykułu o Ur. Nowe ilustracje dodawaj w Strapi przez **Media Library**.
+
+## Uruchamianie lokalne
+
+Projekt wymaga Node.js 24. Polecenia wykonuj w katalogu głównym repozytorium `starozytny-sumer-web`. Najpierw uruchom CMS w osobnym terminalu.
+
+### Pierwsze uruchomienie
+
+Jeśli korzystasz z nvm, polecenie `nvm install` zainstaluje i aktywuje wersję Node.js wskazaną w pliku `.nvmrc`.
 
 ```sh
+nvm install
 npm ci
 cp .env.example .env
 npm run dev
 ```
 
-Uruchom najpierw CMS. Otwórz http://localhost:3000/podstrony/podstrony_poziom_1_miasta/ur.html.
-Nuxt pobiera opublikowany artykuł przez GraphQL po stronie serwera. Token NUXT_STRAPI_TOKEN pozostaje prywatny. Brak cache treści: odświeżenie strony pobiera aktualną publikację bez przebudowy.
+### Kolejne uruchomienia
 
-`npm run build` buduje SSR, `npm start` uruchamia wynik.
+W nowym terminalu wybierz wersję Node.js z `.nvmrc` i uruchom serwer deweloperski.
 
-Pierwsza migracja obejmuje Ur, oryginalne style, fonty i ilustracje oraz menu Vue pobierane ze Strapi. Pozostałe adresy z menu oczekują migracji i zwracają 404. Strona główna pobiera artykuł ze Strapi o ścieżce `/`. Nie przeniesiono jeszcze starej wyszukiwarki, dodatkowych paneli bocznych i lightboxa jQuery. Obrazy otwierają się przez zwykłe odnośniki. Treść HTML jest sanitowana na serwerze.
+```sh
+nvm use
+npm run dev
+```
 
-Ilustracje istniejącej strony są na razie wersjonowane w public/grafika; nowe uploady Strapi wymagają publicznego URL CMS na produkcji.
+Otwórz [stronę główną](http://localhost:3000/).
 
-## Uruchomienie w przygotowanym środowisku
+## Uruchomienie wersji produkcyjnej
 
-W tym katalogu wykonaj `./run-local.sh`. Dołączona, ignorowana przez Git kopia Node.js 24 znajduje się w `.runtime/`. Po sklonowaniu repozytorium na innym komputerze zainstaluj Node.js 24 i użyj `npm ci` oraz `npm run dev`.
-
-## Treści z edytora
-
-API pobiera `bodyHtml` oraz komponenty `breadcrumbs { label href }`. Ścieżka nawigacji powstaje z listy `breadcrumbs`. Nuxt pobiera opublikowane menu główne z pola GraphQL `mainMenu` w tym samym żądaniu co artykuł. Przy wdrożeniu uruchom najpierw CMS z modelem menu, a potem zaktualizowany frontend. Token pozostaje po stronie serwera. HTML z edytora nadal podlega sanitacji. Dopuszczony jest wyłącznie styl szerokości ilustracji; skrypty i obsługa zdarzeń są usuwane.
-
-`NUXT_STRAPI_MEDIA_URL` to publiczny adres CMS dla względnych `/uploads/` (lokalnie http://localhost:1337, na produkcji np. https://cms.starozytnysumer.pl). Zmiana nie dotyczy dawnych `/grafika/`. Ilustracje formatujemy istniejącymi klasami z `public/css/pictures.css`.
-
-Strona główna `/` i alias `/index.html` używają wspólnego `ArticlePage.vue`, podobnie jak inne artykuły. Canonical strony głównej wskazuje `/`.
-
-## Stopka artykułu
-
-`ArticleFooter.vue` renderuje pola `dates { firstPublished contentUpdated }`, `sources` i `illustrationSources`, używając dotychczasowych klas `article-footer`, `article-dates`, `article-sources`, `article-illustrations`. Daty mają format DD.MM.RRRR i znacznik `time datetime`. HTML źródeł jest oczyszczany na serwerze. Nagłówki sekcji powstają w Vue; nie wpisuj ich w polach CMS. Puste sekcje są ukryte. Publikacje sprzed migracji nadal renderują starą stopkę wewnątrz treści; migracja szkicu usuwa ją przed ponowną publikacją, co zapobiega duplikacji.
-
-Opisy dat są edytowalne w sekcji Daty: `firstPublishedLabel` (Opis daty pierwszej publikacji) i `contentUpdatedLabel` (Opis daty aktualizacji). Domyślnie mają dotychczasowe brzmienie. Wpisuj je bez końcowego dwukropka — Nuxt dodaje go automatycznie. Pusty opis oznacza wyświetlenie samej daty. Zmiana opisu wymaga publikacji artykułu, bez przebudowy frontendu.
-
-Nagłówki `h1` i `h2` otrzymują automatyczne podkreślenie CSS zgodne ze starym `hr.podkreslenie`. Jeśli bezpośrednio po nagłówku jest już `hr`, nie powstaje dodatkowa linia. Linie poziome wstawiane z CKEditora bez klasy również mają obramowanie `1px solid lightgray`. HTML zapisany w CMS nie jest zmieniany.
-
-## Znak wodny
-
-`ArticleWatermark.vue` renderuje obraz jako `img.malyDingir` z alt z komponentu Strapi `watermark { alt image { url alternativeText } }`. API oczyszcza HTML, rozdziela treść po wstępie i normalizuje adres mediów. `ArticlePage.vue` wstawia znak pomiędzy te części. Bez komponentu wyświetla dotychczasowy HTML, zapewniając zgodność ze starymi publikacjami. Wygląd pozostaje w `public/css/watermarks.css`.
-
-`footerWatermark` to niezależny końcowy znak wodny. `ArticleWatermark.vue` w wariancie `footer` używa starej klasy `dingir`. Treść jest dzielona za ostatnim blokiem `gora_strony`, aby znak pozostał przed datami również w starszych artykułach z bibliografią w treści. Bez takiego bloku znak trafia przed `ArticleFooter.vue`.
+`npm run build` buduje aplikację w katalogu `.output/`. Polecenie `npm start` uruchamia zbudowany serwer Nuxta.
