@@ -8,7 +8,9 @@ export default defineNuxtPlugin(() => {
     <div class="article-image-preview__frame">
       <button type="button" class="article-image-preview__close" aria-label="Zamknij podgląd" autofocus></button>
       <div class="article-image-preview__media"></div>
-      <p class="article-image-preview__caption" hidden></p>
+      <button type="button" class="article-image-preview__nav" data-step="-1" aria-label="Poprzednia ilustracja"></button>
+      <button type="button" class="article-image-preview__nav" data-step="1" aria-label="Następna ilustracja"></button>
+      <p aria-live="polite" class="article-image-preview__caption" hidden></p>
     </div>
   `
 
@@ -16,6 +18,9 @@ export default defineNuxtPlugin(() => {
   const media = dialog.querySelector<HTMLElement>('.article-image-preview__media')!
   const caption = dialog.querySelector<HTMLParagraphElement>('.article-image-preview__caption')!
   const closeButton = dialog.querySelector<HTMLButtonElement>('.article-image-preview__close')!
+  const controls = dialog.querySelectorAll<HTMLButtonElement>('[data-step]')
+  let gallery: HTMLAnchorElement[] = []
+  let index = 0
   let trigger: HTMLAnchorElement | null = null
   let image: HTMLImageElement | null = null
   let opening: Animation | undefined
@@ -42,6 +47,7 @@ export default defineNuxtPlugin(() => {
   })
   dialog.addEventListener('close', () => {
     opening?.cancel()
+    gallery = []
     image = null
     media.replaceChildren()
     frame.style.removeProperty('width')
@@ -58,21 +64,51 @@ export default defineNuxtPlugin(() => {
     ) return
 
     const link = event.target.closest<HTMLAnchorElement>('#TRESC a[href]')
-    const thumbnail = link?.querySelector('img')
-    if (!link || !thumbnail || link.hasAttribute('download')) return
-    const url = new URL(link.href, document.baseURI)
-    if (!['http:', 'https:'].includes(url.protocol)) return
-    if (!/\.(?:avif|gif|jpe?g|png|svg|webp|bmp|ico)$/i.test(url.pathname)) return
+    if (!link || !isImageLink(link)) return
 
     event.preventDefault()
     trigger = link
+    const inGallery = isGalleryImage(link)
+    gallery = Array.from(document.querySelectorAll<HTMLAnchorElement>('#TRESC a[href]'))
+      .filter(candidate => isImageLink(candidate) && isGalleryImage(candidate) === inGallery)
+    controls.forEach(button => { button.hidden = gallery.length < 2 })
+    showImage(gallery.indexOf(link))
+  })
+
+  function isGalleryImage(link: HTMLAnchorElement) {
+    return link.relList.contains('bookmark') || !!link.closest('#galeria, .article-gallery')
+  }
+
+  function isImageLink(link: HTMLAnchorElement) {
+    if (link.hasAttribute('download') || !link.querySelector('img')) return false
+    return ['http:', 'https:'].includes(link.protocol) &&
+      /\.(?:avif|gif|jpe?g|png|svg|webp|bmp|ico)$/i.test(link.pathname)
+  }
+
+  function move(step: number) {
+    if (gallery.length > 1) showImage((index + step + gallery.length) % gallery.length)
+  }
+
+  controls.forEach(button => {
+    button.addEventListener('click', () => move(Number(button.dataset.step)))
+  })
+  dialog.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.key === 'ArrowLeft') move(-1)
+    if (event.key === 'ArrowRight') move(1)
+  })
+
+  function showImage(position: number) {
+    index = position
+    const link = gallery[index]!
+    const thumbnail = link.querySelector('img')!
+    opening?.cancel()
     const fullImage = new Image()
     fullImage.alt = thumbnail.alt
     image = fullImage
-    caption.textContent = link.title.trim()
-    caption.hidden = true
 
     function openPreview() {
+      if (dialog.open) return
       if (!dialog.isConnected) document.body.append(dialog)
       dialog.showModal()
     }
@@ -80,11 +116,13 @@ export default defineNuxtPlugin(() => {
     fullImage.addEventListener('load', () => {
       if (image !== fullImage || !link.isConnected) return
       media.replaceChildren(fullImage)
+      caption.textContent = link.title.trim()
       caption.hidden = !caption.textContent
+      const initial = !dialog.open
       openPreview()
       fit()
 
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (initial && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const from = thumbnail.getBoundingClientRect()
         const to = fullImage.getBoundingClientRect()
         if (from.width && from.height && to.width && to.height && frame.animate) {
@@ -101,15 +139,17 @@ export default defineNuxtPlugin(() => {
       const status = document.createElement('p')
       status.setAttribute('role', 'status')
       const directLink = document.createElement('a')
-      directLink.href = url.href
+      directLink.href = link.href
       directLink.target = '_blank'
       directLink.rel = 'noopener noreferrer'
       directLink.textContent = 'Otwórz plik w nowej karcie'
       status.append('Nie udało się wczytać ilustracji. ', directLink)
+      caption.hidden = true
+      frame.style.removeProperty('width')
       media.replaceChildren(status)
       openPreview()
     }, { once: true })
 
-    fullImage.src = url.href
-  })
+    fullImage.src = link.href
+  }
 })
