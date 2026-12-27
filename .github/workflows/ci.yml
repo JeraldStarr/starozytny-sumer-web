@@ -1,3 +1,4 @@
+
 name: Web Continuous Integration
 
 on:
@@ -15,6 +16,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+
+    outputs:
+      image_digest: ${{ steps.publish.outputs.digest }}
 
     steps:
       - name: Checkout repository
@@ -61,6 +65,7 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker rm -f ci-nuxt || true
+
       - name: Login to GitHub Container Registry
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v4
@@ -70,6 +75,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish Docker image
+        id: publish
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
@@ -81,8 +87,74 @@ jobs:
           docker push "$IMAGE:$TAG"
 
           REPO_DIGEST=$(docker image inspect \
-            --format '{{index .RepoDigests 0}}' "$IMAGE:$TAG")
+            --format '{{range .RepoDigests}}{{println .}}{{end}}' \
+            "$IMAGE:$TAG" | grep -F "$IMAGE@")
+
+          DIGEST="${REPO_DIGEST##*@}"
+
+          if [[ ! "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "ERROR: Invalid image digest."
+            exit 1
+          fi
+
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
           echo "Published image: $REPO_DIGEST"
           echo "### Published Docker image" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$REPO_DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-qa:
+    name: Deploy Nuxt to QA
+    needs: docker-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: qa
+
+    permissions:
+      contents: read
+
+    concurrency:
+      group: nuxt-deploy-qa
+      cancel-in-progress: false
+
+    steps:
+      - name: Deploy Nuxt via SSH
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          SSH_PORT: ${{ vars.SSH_PORT }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          IMAGE_DIGEST: ${{ needs.docker-build.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "ERROR: Invalid image digest."
+            exit 1
+          fi
+
+          umask 077
+
+          SSH_DIR=$(mktemp -d)
+          trap 'rm -rf "$SSH_DIR"' EXIT
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$SSH_DIR/id_ed25519"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$SSH_DIR/known_hosts"
+
+          ssh -T \
+            -i "$SSH_DIR/id_ed25519" \
+            -p "$SSH_PORT" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$SSH_DIR/known_hosts" \
+            -o ConnectTimeout=15 \
+            "$SSH_USER@$SSH_HOST" \
+            "deploy $IMAGE_DIGEST"
+
+          echo "### Nuxt QA deployment successful" >> "$GITHUB_STEP_SUMMARY"
+          echo "Image digest: \`$IMAGE_DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Environment: https://qa.starozytnysumer.pl" >> "$GITHUB_STEP_SUMMARY"
+
