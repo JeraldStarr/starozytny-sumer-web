@@ -29,9 +29,9 @@ export function normalizeSidebar(sidebar: Sidebar | null | undefined, mediaUrl: 
     return src ? { src: mediaUrl(src), alt: media?.imageAlt ?? media?.image?.alternativeText ?? '' } : null
   }
   const entries = (items?: SidebarEntry[] | null) => (items ?? []).flatMap((item) => {
-    const href = safeUrl(item.url)
-    if (!href) return []
-    const url = href.startsWith('/podstrony/') && !href.includes('#') ? href + '#lokalizacja' : href
+    const url = safeUrl(item.url)
+    if (!url) return []
+  
     return [{ title: item.title, url, date: item.date, excerpt: item.excerpt, image: image(item) }]
   })
 
