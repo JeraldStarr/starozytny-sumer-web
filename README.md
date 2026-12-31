@@ -94,6 +94,18 @@ npm run dev
 
 Otwórz [stronę główną](http://localhost:3000/).
 
+W trybie deweloperskim otwórz [podgląd banera cookies](http://localhost:3000/?cookies=1).
+Podgląd działa również na 127.0.0.1. Zapisuje decyzję lokalnie, bez ładowania Google Analytics.
+Aby powtórzyć pierwszą wizytę, usuń z localStorage klucz `analytics-consent-preview` i odśwież stronę.
+
 ## Uruchomienie wersji produkcyjnej
 
 `npm run build` buduje aplikację w katalogu `.output/`. Polecenie `npm start` uruchamia zbudowany serwer Nuxta.
+
+### Baner Google Analytics
+
+W Strapi w „Ustawieniach serwisu” zmień „Pokazuj baner zgody na Google Analytics” i opublikuj ustawienia.
+Przy kolejnym załadowaniu strony bez zapisanej decyzji domyślnie pojawi się baner.
+Po wyłączeniu banera GA4 uruchamia się automatycznie ze standardowymi cookies, jak w starej wersji serwisu. Ten tryb nie zapisuje zgody użytkownika. Przed włączeniem pomiaru zapewnij wymagane zgody.
+Odwiedzający może wyłączyć pomiar w stopce. Wcześniejsze zgody i odmowy pozostają w mocy.
+Brak ustawienia lub niedostępność CMS oznacza włączony baner. Podgląd lokalny symuluje oba warianty bez wysyłania danych do Google.
