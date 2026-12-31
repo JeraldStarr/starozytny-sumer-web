@@ -37,11 +37,44 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Start mock Strapi
+        run: |
+          docker network create ci-network
+
+          docker run -d \
+            --name ci-strapi \
+            --network ci-network \
+            -p 127.0.0.1:1339:1337 \
+            -v "$PWD/scripts/mock-strapi.mjs:/app/mock-strapi.mjs:ro" \
+            node:24-bookworm-slim \
+            node /app/mock-strapi.mjs
+
+      - name: Wait for mock Strapi
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:1339/_health; then
+              echo "Mock Strapi is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Mock Strapi failed to start"
+          exit 1
+
       - name: Start Nuxt container
         run: |
           docker run -d \
             --name ci-nuxt \
+            --network ci-network \
             -p 127.0.0.1:3000:3000 \
+            -e NUXT_STRAPI_URL=http://ci-strapi:1337 \
+            -e NUXT_STRAPI_MEDIA_URL=http://ci-strapi:1337 \
             starozytny-sumer-web:ci
 
       - name: Wait for Nuxt healthcheck
@@ -58,13 +91,23 @@ jobs:
           echo "Nuxt healthcheck failed"
           exit 1
 
+      - name: Run cache regression tests
+        env:
+          NUXT_URL: http://127.0.0.1:3000
+          MOCK_STRAPI_URL: http://127.0.0.1:1339
+        run: node scripts/test-cache.mjs
+
       - name: Show container logs
         if: failure()
-        run: docker logs ci-nuxt || true
+        run: |
+          docker logs ci-nuxt || true
+          docker logs ci-strapi || true
 
       - name: Cleanup
         if: always()
-        run: docker rm -f ci-nuxt || true
+        run: |
+          docker rm -f ci-nuxt ci-strapi || true
+          docker network rm ci-network || true
 
       - name: Login to GitHub Container Registry
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
