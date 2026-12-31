@@ -5,6 +5,25 @@ const port = Number(process.env.PORT || 1337)
 
 let articleRequests = 0
 let sidebarRequests = 0
+let sitemapRequests = 0
+
+const sitemapArticles = [
+  {
+    path: '/',
+    dates: { firstPublished: '2019-05-28' }
+  },
+  {
+    path: '/index.html',
+    dates: { firstPublished: '2019-05-28' }
+  },
+  ...Array.from({ length: 108 }, (_, index) => ({
+    path: `/podstrony/test-${index + 1}.html`,
+    dates: {
+      firstPublished: '2020-01-01',
+      contentUpdated: '2026-12-01'
+    }
+  }))
+]
 
 const articles = new Map([
   ['/', 'Cache test homepage'],
@@ -30,7 +49,8 @@ const server = createServer(async (req, res) => {
   if (req.url === '/stats') {
     return json(res, {
       articleRequests,
-      sidebarRequests
+      sidebarRequests,
+      sitemapRequests
     })
   }
 
@@ -47,17 +67,17 @@ const server = createServer(async (req, res) => {
 
     const { query, variables } = JSON.parse(body)
 
-    if (query.includes('query Sidebar')) {
-      sidebarRequests++
+    if (query.includes('query Sitemap')) {
+      sitemapRequests++
+
+      const { page, pageSize } = variables
+
+      const start = (page - 1) * pageSize
+      const end = start + pageSize
 
       return json(res, {
         data: {
-          sidebar: {
-            watermark: null,
-            news: [],
-            recentlyUpdated: [],
-            mostVisited: []
-          }
+          articles: sitemapArticles.slice(start, end)
         }
       })
     }

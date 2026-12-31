@@ -8,11 +8,12 @@ export default defineNuxtConfig({
     enabled: false
   },
 
-  runtimeConfig: {
-    strapiUrl: 'http://127.0.0.1:1337',
-    strapiToken: '',
-    strapiMediaUrl: 'http://localhost:1337'
-  },
+runtimeConfig: {
+  strapiUrl: 'http://127.0.0.1:1337',
+  strapiToken: '',
+  strapiMediaUrl: 'http://localhost:1337',
+  allowIndexing: false
+},
 
   routeRules: isProduction
     ? {
@@ -25,7 +26,7 @@ export default defineNuxtConfig({
         '/podstrony/**': {
           swr: 43200
         },
-        '/inne_podstrony/**': {
+        '/sitemap.xml': {
           swr: 43200
         },
         '/api/**': {
