@@ -16,7 +16,7 @@ useSeoMeta({ title: () => article.value?.title, description: () => article.value
 useHead(() => ({ link: [{ rel: 'canonical', href: `https://starozytnysumer.pl${article.value?.path || route.path}` }] }))
 </script>
 <template>
-  <div id="calosc" v-if="article">
+  <template v-if="article">
     <div id="NAGLOWEK">
       <button
         v-if="article.menu?.length"
@@ -67,9 +67,7 @@ useHead(() => ({ link: [{ rel: 'canonical', href: `https://starozytnysumer.pl${a
       <SiteSidebar v-if="article.sidebar" :sidebar="article.sidebar" />
     </div>
     <div id="STOPKA"><br>
-      <p v-if="article.siteLabels.contactLabel" class="linki_dol_strony">
-        <a href="/inne_podstrony/kontakt.html">{{ article.siteLabels.contactLabel }}</a>
-      </p>
+      <SiteFooter :contact-label="article.siteLabels.contactLabel" />
     </div>
-  </div>
+  </template>
 </template>

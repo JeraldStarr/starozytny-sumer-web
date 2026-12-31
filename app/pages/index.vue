@@ -2,4 +2,8 @@
 definePageMeta({ alias: '/index.html' })
 </script>
 
-<template><ArticlePage /></template>
+<template>
+  <div id="calosc">
+    <ArticlePage />
+  </div>
+</template>
