@@ -97,6 +97,47 @@ jobs:
           MOCK_STRAPI_URL: http://127.0.0.1:1339
         run: node scripts/test-cache.mjs
 
+
+      - name: Run SEO regression tests
+        env:
+          NUXT_URL: http://127.0.0.1:3000
+          MOCK_STRAPI_URL: http://127.0.0.1:1339
+        run: node scripts/test-seo.mjs
+
+      - name: Restart Nuxt with indexing enabled
+        run: |
+          docker rm -f ci-nuxt
+
+          docker run -d \
+            --name ci-nuxt \
+            --network ci-network \
+            -p 127.0.0.1:3000:3000 \
+            -e NUXT_STRAPI_URL=http://ci-strapi:1337 \
+            -e NUXT_STRAPI_MEDIA_URL=http://ci-strapi:1337 \
+            -e NUXT_ALLOW_INDEXING=true \
+            starozytny-sumer-web:ci
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          exit 1
+
+      - name: Test enabled indexing
+        env:
+          NUXT_URL: http://127.0.0.1:3000
+        run: node scripts/test-seo.mjs indexing-enabled
+
+      - name: Test sitemap with unavailable CMS
+        env:
+          NUXT_URL: http://127.0.0.1:3000
+        run: |
+          docker stop ci-strapi
+          node scripts/test-seo.mjs cms-unavailable
+
       - name: Show container logs
         if: failure()
         run: |
